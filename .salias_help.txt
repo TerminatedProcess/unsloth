@@ -20,5 +20,6 @@ AGENTS ON THE LOCAL MODEL
                     Takes the usual flags: unclaude --model unsloth/Qwen3-4B
 
 GIT (FORK SYNC)
+  update            Same as gitupdate
   gitupdate         Fast-forward main from upstream, rebase mryan on top, push both
                     main = verbatim upstream mirror | mryan = your work

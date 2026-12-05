@@ -146,3 +146,7 @@ function gitupdate --description "Sync fork from upstream: ff main, rebase mryan
     git checkout $current
     echo "gitupdate: done -- main mirrors upstream, mryan rebased on top."
 end
+
+# Standard verb: `update` means "pull upstream into the fork and this checkout"
+# in every project.
+alias update='gitupdate'
