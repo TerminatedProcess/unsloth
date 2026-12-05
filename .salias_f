@@ -147,6 +147,30 @@ function gitupdate --description "Sync fork from upstream: ff main, rebase mryan
     echo "gitupdate: done -- main mirrors upstream, mryan rebased on top."
 end
 
-# Standard verb: `update` means "pull upstream into the fork and this checkout"
-# in every project.
-alias update='gitupdate'
+# Standard verb: `update` = pull upstream into the fork and this checkout, then
+# reinstall the running Studio (~/.unsloth) from that checkout.
+#
+# `studio update --local` refuses to touch the venv while Studio is running
+# (runtime gate), so the group is stopped first and started again after.
+# STUDIO_LOCAL_REPO is passed explicitly: the installed CLI runs from
+# site-packages, so it cannot derive the checkout from its own __file__.
+# Note this replaces the PyPI build with the fork's own code (mryan included).
+set -gx UNSLOTH_STUDIO_BIN "$HOME/.unsloth/studio/unsloth_studio/bin/unsloth"
+function studioupdate --description "Reinstall the running Studio from this checkout"
+    svcgroup $UNSLOTH_GROUP stop; or return 1
+    env STUDIO_LOCAL_REPO=$UNSLOTH_REPO $UNSLOTH_STUDIO_BIN studio update --local
+    set -l rc $status
+    svcgroup $UNSLOTH_GROUP start
+    if test $rc -ne 0
+        echo "studioupdate: update failed (exit $rc) -- Studio restarted on the old install."
+        return $rc
+    end
+end
+
+function update --description "gitupdate, then reinstall Studio from the checkout"
+    pushd $UNSLOTH_REPO
+    gitupdate; and studioupdate
+    set -l rc $status
+    popd
+    return $rc
+end
