@@ -274,7 +274,7 @@ def apply(plan: Plan) -> tuple[int, int, int]:
             # it passes -- and costs no disk, both paths sharing one inode. Requires
             # hub and farm on ONE filesystem; /mnt/llm holds both.
             #
-            # HubRoot overflow storage: a model whose bytes live on another storage
+            # Hub Manager overflow storage: a model whose bytes live on another storage
             # folder has a hub path that is itself a symlink. os.link() on Linux links
             # the symlink, not the file, so it must get the resolved file -- and when
             # that file is on another disk no hard link is possible, so skip it rather
@@ -291,7 +291,7 @@ def apply(plan: Plan) -> tuple[int, int, int]:
                     dest.unlink()
                 print(
                     f"  ! not farmed, bytes are on another disk: {real}\n"
-                    f"    (a HubRoot overflow folder). HubRoot pulls it back once the "
+                    f"    (a Hub Manager overflow folder). Hub Manager pulls it back once the "
                     f"main hub is under its pull-back mark; re-run farmsync then.",
                     file = sys.stderr,
                 )
