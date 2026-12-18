@@ -273,13 +273,36 @@ def apply(plan: Plan) -> tuple[int, int, int]:
             # rejected at load with no way to opt out. A hard link IS the file, so
             # it passes -- and costs no disk, both paths sharing one inode. Requires
             # hub and farm on ONE filesystem; /mnt/llm holds both.
-            if _same_file(dest, target):
+            #
+            # HubRoot overflow storage: a model whose bytes live on another storage
+            # folder has a hub path that is itself a symlink. os.link() on Linux links
+            # the symlink, not the file, so it must get the resolved file -- and when
+            # that file is on another disk no hard link is possible, so skip it rather
+            # than leave an entry that lists but can't load.
+            real = Path(os.path.realpath(target))
+            try:
+                real_dev = real.stat().st_dev
+            except OSError as exc:
+                # Overflow folder unplugged, or the hub file is gone.
+                print(f"  ! not farmed ({exc.strerror}): {real}", file = sys.stderr)
+                continue
+            if real_dev != dest.parent.stat().st_dev:
+                if dest.is_symlink() or dest.exists():
+                    dest.unlink()
+                print(
+                    f"  ! not farmed, bytes are on another disk: {real}\n"
+                    f"    (a HubRoot overflow folder). HubRoot pulls it back once the "
+                    f"main hub is under its pull-back mark; re-run farmsync then.",
+                    file = sys.stderr,
+                )
+                continue
+            if _same_file(dest, real):
                 unchanged += 1
             else:
                 if dest.is_symlink() or dest.exists():
                     dest.unlink()
                 try:
-                    os.link(target, dest)
+                    os.link(real, dest)
                 except OSError as exc:
                     print(
                         f"  ! hard link failed ({exc.strerror}): {dest}\n"
