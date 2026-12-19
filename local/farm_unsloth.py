@@ -114,7 +114,9 @@ def fetch_models() -> list[dict]:
     out: list[dict] = []
     offset = 0
     while True:
-        url = f"{HUBROOT_API}/api/models?limit=1000&offset={offset}"
+        # include_parts: the list view shows a multi-file set (e.g. a GGUF split)
+        # once, as part 1; the farm links files, so it needs every part.
+        url = f"{HUBROOT_API}/api/models?limit=1000&offset={offset}&include_parts=true"
         with urllib.request.urlopen(url, timeout = 120) as fh:
             batch = json.load(fh).get("models") or []
         out += batch
